@@ -1,0 +1,26 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Form Generator{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'builder/app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'builder:index' %}">📝 Form Generator</a>
+    <nav>
+      <a href="{% url 'builder:index' %}">My Forms</a>
+      <a class="btn btn-primary" href="{% url 'builder:build_new' %}">+ New Form</a>
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    Fillable-PDF form builder · validation enforced server-side on upload
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

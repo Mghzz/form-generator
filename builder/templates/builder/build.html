@@ -1,0 +1,56 @@
+{% extends "builder/base.html" %}
+{% block title %}{% if form %}Edit{% else %}New{% endif %} Form · Form Generator{% endblock %}
+
+{% block content %}
+  <div class="toolbar" style="margin-bottom:18px">
+    <h1 class="page-title" style="margin:0">{% if form %}Edit form{% else %}New form{% endif %}</h1>
+    <a class="btn" href="{% url 'builder:index' %}">← Back</a>
+  </div>
+
+  <div class="card">
+    <label class="field-label" for="formTitle">Form title</label>
+    <input class="input" id="formTitle" placeholder="e.g. Job application">
+    <div style="height:14px"></div>
+    <label class="field-label" for="formDesc">Description <span class="muted">(optional)</span></label>
+    <textarea class="textarea" id="formDesc" placeholder="Short instructions shown at the top of the PDF"></textarea>
+  </div>
+
+  <div id="questions" class="builder-grid"></div>
+
+  <div class="card">
+    <div class="add-bar">
+      <label class="field-label" style="margin:0" for="newType">Add a question:</label>
+      <select class="select" id="newType" style="max-width:240px">
+        {% for value, label in question_types.items %}
+          <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-primary" id="addBtn" type="button">+ Add</button>
+    </div>
+  </div>
+
+  <div class="sticky-actions">
+    <span class="muted" id="qcount"></span>
+    <button class="btn" id="previewBtn" type="button" disabled>Save &amp; download PDF</button>
+    <button class="btn btn-primary" id="saveBtn" type="button">Save form</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script id="bootstrap" type="application/json">
+    {"form": {{ form_json|safe }}, "presets": {{ pattern_presets|safe }} }
+  </script>
+{% endblock %}
+
+{% block scripts %}
+  {% load static %}
+  <script>
+    window.BUILDER_URLS = {
+      create: "{% url 'builder:api_forms' %}",
+      {% if form %}update: "{% url 'builder:api_form_detail' form.pk %}",
+      pdf: "{% url 'builder:download_pdf' form.pk %}",
+      detail: "{% url 'builder:form_detail' form.pk %}",{% endif %}
+    };
+  </script>
+  <script src="{% static 'builder/builder.js' %}"></script>
+{% endblock %}

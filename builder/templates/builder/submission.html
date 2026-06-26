@@ -1,0 +1,50 @@
+{% extends "builder/base.html" %}
+{% block title %}Submission #{{ submission.pk }} · Form Generator{% endblock %}
+
+{% block content %}
+  <div class="toolbar" style="margin-bottom:18px">
+    <h1 class="page-title" style="margin:0">Extracted data</h1>
+    <div class="row-actions">
+      <a class="btn" href="{% url 'builder:form_detail' form.pk %}">← Back to form</a>
+      {% if submission.uploaded_file %}
+        <a class="btn" href="{{ submission.uploaded_file.url }}" target="_blank">Open uploaded PDF</a>
+      {% endif %}
+    </div>
+  </div>
+  <p class="page-sub">Form: <strong>{{ form.title }}</strong> · Submission #{{ submission.pk }} · {{ submission.created_at|date:"M j, Y, g:i a" }}</p>
+
+  {% if submission.is_valid %}
+    <div class="banner ok">✓ All checks passed. The filled form is valid.</div>
+  {% else %}
+    <div class="banner bad">
+      ✗ {{ submission.errors|length }} validation error{{ submission.errors|length|pluralize }} found:
+      <ul class="error-list">
+        {% for e in submission.errors %}
+          <li><strong>{{ e.label }}:</strong> {{ e.message }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <h3 style="margin:0 0 12px">Answers</h3>
+    <table class="data">
+      <thead><tr><th>Question</th><th>Type</th><th>Answer</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.label }}{% if row.required %} <span class="badge req">required</span>{% endif %}</td>
+            <td>{{ row.type }}</td>
+            <td>{% if row.value %}{{ row.value }}{% else %}<span class="muted">— empty —</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px">Raw extracted JSON</h3>
+    <p class="muted" style="margin:0 0 10px">This is what the API returns to an integrating service.</p>
+    <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;overflow:auto;font-size:13px;">{{ json_data }}</pre>
+  </div>
+{% endblock %}

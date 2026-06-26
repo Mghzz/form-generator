@@ -1,0 +1,117 @@
+{% extends "builder/base.html" %}
+{% load builder_extras %}
+{% block title %}{{ form.title }} · Form Generator{% endblock %}
+
+{% block content %}
+  <div class="toolbar" style="margin-bottom:18px">
+    <h1 class="page-title" style="margin:0">{{ form.title }}</h1>
+    <div class="row-actions">
+      <a class="btn" href="{% url 'builder:build_edit' form.pk %}">Edit form</a>
+      <a class="btn" href="{% url 'builder:index' %}">← All forms</a>
+    </div>
+  </div>
+  {% if form.description %}<p class="page-sub">{{ form.description }}</p>{% endif %}
+
+  <div class="steps">
+    <span class="step">1 · Download fillable PDF</span>
+    <span class="step">2 · Fill it offline</span>
+    <span class="step">3 · Upload to extract data</span>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 6px">Step 1 — Download the fillable PDF</h3>
+    <p class="muted" style="margin:0 0 14px">
+      Required fields and pattern checks pop up errors when filled in Adobe Acrobat/Reader.
+      All rules are re-checked here on upload, whatever viewer you use.
+    </p>
+    <a class="btn btn-primary" href="{% url 'builder:download_pdf' form.pk %}">⬇ Download PDF</a>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px">Step 3 — Upload the filled PDF</h3>
+    {% if upload_error %}<div class="banner bad">{{ upload_error }}</div>{% endif %}
+    <form method="post" action="{% url 'builder:upload' form.pk %}" enctype="multipart/form-data" id="uploadForm">
+      {% csrf_token %}
+      <label class="dropzone" id="dropzone" for="fileInput">
+        <div style="font-size:32px">📄</div>
+        <div><strong>Click to choose</strong> or drag a filled PDF here</div>
+        <div class="muted" id="fileName" style="margin-top:6px">No file selected</div>
+      </label>
+      <input type="file" id="fileInput" name="file" accept="application/pdf" style="display:none">
+      <div style="margin-top:14px">
+        <button class="btn btn-primary" type="submit">Extract data</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px">Questions ({{ questions|length }})</h3>
+    <table class="data">
+      <thead><tr><th>#</th><th>Label</th><th>Type</th><th>Rules</th></tr></thead>
+      <tbody>
+        {% for q in questions %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ q.label }}</td>
+            <td>{{ type_labels|get:q.type }}</td>
+            <td>
+              {% if q.required %}<span class="badge req">required</span>{% endif %}
+              {% if q.pattern_label %}<span class="badge">{{ q.pattern_label }}</span>{% endif %}
+              {% if q.min_length %}<span class="badge">min {{ q.min_length }} ch</span>{% endif %}
+              {% if q.max_length %}<span class="badge">max {{ q.max_length }} ch</span>{% endif %}
+              {% if q.min != None %}<span class="badge">≥ {{ q.min }}</span>{% endif %}
+              {% if q.max != None %}<span class="badge">≤ {{ q.max }}</span>{% endif %}
+              {% if q.options %}<span class="badge">{{ q.options|length }} options</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if submissions %}
+  <div class="card">
+    <h3 style="margin:0 0 12px">Submissions ({{ submissions|length }})</h3>
+    <table class="data">
+      <thead><tr><th>#</th><th>Uploaded</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for s in submissions %}
+          <tr>
+            <td>{{ s.pk }}</td>
+            <td>{{ s.created_at|date:"M j, Y, g:i a" }}</td>
+            <td>
+              {% if s.is_valid %}<span class="badge ok">valid</span>
+              {% else %}<span class="badge bad">{{ s.errors|length }} error{{ s.errors|length|pluralize }}</span>{% endif %}
+            </td>
+            <td><a class="btn btn-sm" href="{% url 'builder:submission_detail' s.pk %}">View</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const input = document.getElementById("fileInput");
+    const zone = document.getElementById("dropzone");
+    const name = document.getElementById("fileName");
+    input.addEventListener("change", () => {
+      name.textContent = input.files.length ? input.files[0].name : "No file selected";
+    });
+    ["dragover", "dragenter"].forEach((e) =>
+      zone.addEventListener(e, (ev) => { ev.preventDefault(); zone.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach((e) =>
+      zone.addEventListener(e, () => zone.classList.remove("drag")));
+    zone.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      if (ev.dataTransfer.files.length) {
+        input.files = ev.dataTransfer.files;
+        name.textContent = input.files[0].name;
+      }
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "builder/base.html" %}
+{% block title %}My Forms · Form Generator{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">My Forms</h1>
+  <p class="page-sub">Build a form, download it as a fillable PDF, then upload the filled copy to extract the data.</p>
+
+  {% if forms %}
+    {% for form in forms %}
+      <div class="form-row">
+        <div>
+          <a class="title" href="{% url 'builder:form_detail' form.pk %}">{{ form.title }}</a>
+          <div class="meta">{{ form.question_count }} question{{ form.question_count|pluralize }} · updated {{ form.updated_at|date:"M j, Y, g:i a" }}</div>
+        </div>
+        <div class="row-actions">
+          <a class="btn btn-sm" href="{% url 'builder:build_edit' form.pk %}">Edit</a>
+          <a class="btn btn-sm" href="{% url 'builder:download_pdf' form.pk %}">PDF</a>
+          <a class="btn btn-sm btn-primary" href="{% url 'builder:form_detail' form.pk %}">Open</a>
+          <form method="post" action="{% url 'builder:delete_form' form.pk %}" onsubmit="return confirm('Delete this form and its submissions?');" style="margin:0;">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <p style="font-size:40px;margin:0">🗂️</p>
+      <p>No forms yet.</p>
+      <a class="btn btn-primary" href="{% url 'builder:build_new' %}">Create your first form</a>
+    </div>
+  {% endif %}
+{% endblock %}
